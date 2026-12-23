@@ -149,6 +149,30 @@ function findCredential(data, keys) {
   return null;
 }
 
+
+async function panelGetClient(token, id) {
+  const url = `${PANEL_BASE_URL}/clients/api/?get_clients&format=json&id=${encodeURIComponent(id)}`;
+  const res = await fetchWithTimeout(url, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.json().catch(() => null);
+}
+
+async function resolveCredentials(token, data, fallbackUser, fallbackPass) {
+  let user = findCredential(data, ["username", "user_name", "usuario", "login"]);
+  let pass = findCredential(data, ["password", "senha", "pass"]);
+  const id = findCredential(data, ["client_id", "id"]);
+  if ((!user || !pass) && id) {
+    try {
+      const client = await panelGetClient(token, id);
+      user = user || findCredential(client, ["username", "user_name", "usuario", "login"]);
+      pass = pass || findCredential(client, ["password", "senha", "pass"]);
+    } catch {}
+  }
+  return { username: user || fallbackUser, password: pass || fallbackPass };
+}
+
 function pageShell(title, innerHtml) {
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -353,8 +377,7 @@ async function handleCreateTrial(req, res) {
       if (data?.result === "success" || data?.resultado === "sucesso") {
         checkAndCount(trialsByPhone, telefone, MAX_PER_PHONE_PER_DAY);
         checkAndCount(trialsByIp, ip, MAX_PER_IP_PER_DAY);
-        const shownUser = findCredential(data, ["username", "user_name", "usuario", "login"]) || retryUsername;
-        const shownPass = findCredential(data, ["password", "senha", "pass"]) || password;
+        const { username: shownUser, password: shownPass } = await resolveCredentials(token, data, retryUsername, password);
         credentialsByPhone.set(telefone, { day: today(), nome, username: shownUser, password: shownPass });
         return sendHtml(res, 200, successPage({ nome, username: shownUser, password: shownPass }));
       }
@@ -363,8 +386,7 @@ async function handleCreateTrial(req, res) {
     if (data?.result === "success" || data?.resultado === "sucesso") {
       checkAndCount(trialsByPhone, telefone, MAX_PER_PHONE_PER_DAY);
       checkAndCount(trialsByIp, ip, MAX_PER_IP_PER_DAY);
-      const shownUser = findCredential(data, ["username", "user_name", "usuario", "login"]) || username;
-      const shownPass = findCredential(data, ["password", "senha", "pass"]) || password;
+      const { username: shownUser, password: shownPass } = await resolveCredentials(token, data, username, password);
       credentialsByPhone.set(telefone, { day: today(), nome, username: shownUser, password: shownPass });
       return sendHtml(res, 200, successPage({ nome, username: shownUser, password: shownPass }));
     }
