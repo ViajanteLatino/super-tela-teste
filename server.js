@@ -243,7 +243,7 @@ function formPage(errorMessage = "") {
       <input id="telefone" name="telefone" type="tel" inputmode="tel" placeholder="Ex.: (99) 99999-9999" maxlength="20" required>
       <button type="submit">Criar meu teste de 6 horas</button>
     </form>
-    <p class="aviso">Um teste por pessoa por dia. Depois do teste, o plano completo custa só R$ 35,00 por mês.</p>
+    <p class="aviso">Um teste grátis por pessoa.<br>Planos: <b>R$ 35,00/mês</b> · <b>R$ 80,00/trimestre</b> · <b>R$ 240,00/ano</b>.</p>
     `
   );
 }
@@ -262,8 +262,8 @@ function successPage({ nome, username, password }) {
       Senha: <b id="senha">${escapeHtml(password)}</b>
       <button type="button" class="copiar" onclick="navigator.clipboard.writeText(document.getElementById('senha').textContent);this.textContent='Copiado!'">Copiar senha</button>
     </div>
-    <p class="aviso">Tire uma foto desta tela para não perder os dados. Se sair sem querer, volte aqui e preencha de novo com o mesmo WhatsApp que mostramos os mesmos dados.<br>
-    Gostou? Chame no WhatsApp e assine o plano completo por R$ 35,00/mês.</p>
+    <p class="aviso">Tire um print desta tela para não perder os dados. Se sair sem querer, volte aqui e preencha de novo com o mesmo WhatsApp que mostramos os mesmos dados.<br>
+    Gostou? Chame no WhatsApp e assine: R$ 35,00/mês, R$ 80,00/trimestre ou R$ 240,00/ano.</p>
     `
   );
 }
@@ -341,6 +341,9 @@ async function handleCreateTrial(req, res) {
   const saved = credentialsByPhone.get(telefone);
   if (saved && saved.day === today()) {
     return sendHtml(res, 200, successPage(saved));
+  }
+  if (saved) {
+    return sendHtml(res, 429, formPage("Você já usou seu teste grátis com este WhatsApp. Para continuar assistindo, chame a gente no WhatsApp e assine um plano: R$ 35,00/mês, R$ 80,00/trimestre ou R$ 240,00/ano."));
   }
   if (peekCount(trialsByPhone, telefone) >= MAX_PER_PHONE_PER_DAY) {
     return sendHtml(
