@@ -24,6 +24,7 @@ const MAX_PER_PHONE_PER_DAY = 1;
 const MAX_PER_IP_PER_DAY = 5;
 const trialsByPhone = new Map(); // telefone -> { day, count }
 const trialsByIp = new Map(); // ip -> { day, count }
+const credentialsByPhone = new Map(); // telefone -> { day, nome, username, password }
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -178,6 +179,7 @@ function pageShell(title, innerHtml) {
   }
   .dados b { color: #ff2a2a; }
   .ok { text-align: center; font-size: 40px; margin-bottom: 4px; }
+  .copiar { width: auto; margin: 4px 0 10px 8px; padding: 7px 12px; font-size: 14px; border-radius: 8px; }
   .logo { display: block; width: 190px; max-width: 75%; margin: 0 auto 14px; border-radius: 14px; background: #fff; padding: 6px; }
 </style>
 </head>
@@ -215,10 +217,12 @@ function successPage({ nome, username, password }) {
     <h1>Teste criado, ${escapeHtml(nome.split(" ")[0])}!</h1>
     <p class="sub">Seu teste de <b>${TRIAL_HOURS} horas</b> já está ativo. Guarde estes dados e coloque no seu aplicativo:</p>
     <div class="dados">
-      Usuário: <b>${escapeHtml(username)}</b><br>
-      Senha: <b>${escapeHtml(password)}</b>
+      Usuário: <b id="usuario">${escapeHtml(username)}</b>
+      <button type="button" class="copiar" onclick="navigator.clipboard.writeText(document.getElementById('usuario').textContent);this.textContent='Copiado!'">Copiar usuário</button><br>
+      Senha: <b id="senha">${escapeHtml(password)}</b>
+      <button type="button" class="copiar" onclick="navigator.clipboard.writeText(document.getElementById('senha').textContent);this.textContent='Copiado!'">Copiar senha</button>
     </div>
-    <p class="aviso">Tire uma foto desta tela para não perder os dados.<br>
+    <p class="aviso">Tire uma foto desta tela para não perder os dados. Se sair sem querer, volte aqui e preencha de novo com o mesmo WhatsApp que mostramos os mesmos dados.<br>
     Gostou? Chame no WhatsApp e assine o plano completo por R$ 35,00/mês.</p>
     `
   );
@@ -294,6 +298,10 @@ async function handleCreateTrial(req, res) {
   }
 
   const ip = clientIp(req);
+  const saved = credentialsByPhone.get(telefone);
+  if (saved && saved.day === today()) {
+    return sendHtml(res, 200, successPage(saved));
+  }
   if (peekCount(trialsByPhone, telefone) >= MAX_PER_PHONE_PER_DAY) {
     return sendHtml(
       res,
@@ -329,6 +337,7 @@ async function handleCreateTrial(req, res) {
       if (data?.result === "success" || data?.resultado === "sucesso") {
         checkAndCount(trialsByPhone, telefone, MAX_PER_PHONE_PER_DAY);
         checkAndCount(trialsByIp, ip, MAX_PER_IP_PER_DAY);
+        credentialsByPhone.set(telefone, { day: today(), nome, username: retryUsername, password });
         return sendHtml(res, 200, successPage({ nome, username: retryUsername, password }));
       }
     }
@@ -336,6 +345,7 @@ async function handleCreateTrial(req, res) {
     if (data?.result === "success" || data?.resultado === "sucesso") {
       checkAndCount(trialsByPhone, telefone, MAX_PER_PHONE_PER_DAY);
       checkAndCount(trialsByIp, ip, MAX_PER_IP_PER_DAY);
+      credentialsByPhone.set(telefone, { day: today(), nome, username, password });
       return sendHtml(res, 200, successPage({ nome, username, password }));
     }
 
