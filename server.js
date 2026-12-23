@@ -133,6 +133,22 @@ async function panelCreateTrial(token, { username, password, notes }) {
   return { status: res.status, data };
 }
 
+
+function findCredential(data, keys) {
+  if (!data || typeof data !== "object") return null;
+  for (const key of keys) {
+    if (typeof data[key] === "string" && data[key]) return data[key];
+    if (typeof data[key] === "number") return String(data[key]);
+  }
+  for (const value of Object.values(data)) {
+    if (value && typeof value === "object") {
+      const found = findCredential(value, keys);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function pageShell(title, innerHtml) {
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -337,16 +353,20 @@ async function handleCreateTrial(req, res) {
       if (data?.result === "success" || data?.resultado === "sucesso") {
         checkAndCount(trialsByPhone, telefone, MAX_PER_PHONE_PER_DAY);
         checkAndCount(trialsByIp, ip, MAX_PER_IP_PER_DAY);
-        credentialsByPhone.set(telefone, { day: today(), nome, username: retryUsername, password });
-        return sendHtml(res, 200, successPage({ nome, username: retryUsername, password }));
+        const shownUser = findCredential(data, ["username", "user_name", "usuario", "login"]) || retryUsername;
+        const shownPass = findCredential(data, ["password", "senha", "pass"]) || password;
+        credentialsByPhone.set(telefone, { day: today(), nome, username: shownUser, password: shownPass });
+        return sendHtml(res, 200, successPage({ nome, username: shownUser, password: shownPass }));
       }
     }
 
     if (data?.result === "success" || data?.resultado === "sucesso") {
       checkAndCount(trialsByPhone, telefone, MAX_PER_PHONE_PER_DAY);
       checkAndCount(trialsByIp, ip, MAX_PER_IP_PER_DAY);
-      credentialsByPhone.set(telefone, { day: today(), nome, username, password });
-      return sendHtml(res, 200, successPage({ nome, username, password }));
+      const shownUser = findCredential(data, ["username", "user_name", "usuario", "login"]) || username;
+      const shownPass = findCredential(data, ["password", "senha", "pass"]) || password;
+      credentialsByPhone.set(telefone, { day: today(), nome, username: shownUser, password: shownPass });
+      return sendHtml(res, 200, successPage({ nome, username: shownUser, password: shownPass }));
     }
 
     console.error("Painel recusou o teste:", JSON.stringify(data));
