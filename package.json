@@ -1,0 +1,1 @@
+{"description":"Página de teste grátis de 6 horas da Super Tela IPTV (kOfficePanel API)","engines":{"node":">=18"},"main":"server.js","name":"super-tela-teste","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
