@@ -18,6 +18,8 @@ const PANEL_API_KEY = process.env.PANEL_API_KEY || "";
 // Pacotes (bouquets) do teste: 25 = Completo + Adultos, 31 = For Man (LGBTQIA+)
 const BOUQUETS = ["25", "31"];
 const TRIAL_HOURS = 6;
+const APP_NAME = "RX Purple";
+const APP_ACCESS_CODE = "1085";
 
 // Limites contra abuso (memória do servidor; zera quando o servidor reinicia)
 const MAX_PER_PHONE_PER_DAY = 1;
@@ -255,11 +257,13 @@ function successPage({ nome, username, password }) {
     <img class="logo" src="/logo.jpg" alt="Super Tela IPTV">
     <div class="ok">✅</div>
     <h1>Teste criado, ${escapeHtml(nome.split(" ")[0])}!</h1>
-    <p class="sub">Seu teste de <b>${TRIAL_HOURS} horas</b> já está ativo. Guarde estes dados e coloque no seu aplicativo:</p>
+    <p class="sub">Seu teste de <b>${TRIAL_HOURS} horas</b> já está ativo. Baixe o aplicativo <b>${APP_NAME}</b> na sua TV e coloque estes dados, nesta ordem:</p>
     <div class="dados">
-      Usuário: <b id="usuario">${escapeHtml(username)}</b>
+      1) Código de acesso: <b id="codigo">${APP_ACCESS_CODE}</b>
+      <button type="button" class="copiar" onclick="navigator.clipboard.writeText(document.getElementById('codigo').textContent);this.textContent='Copiado!'">Copiar código</button><br>
+      2) Usuário: <b id="usuario">${escapeHtml(username)}</b>
       <button type="button" class="copiar" onclick="navigator.clipboard.writeText(document.getElementById('usuario').textContent);this.textContent='Copiado!'">Copiar usuário</button><br>
-      Senha: <b id="senha">${escapeHtml(password)}</b>
+      3) Senha: <b id="senha">${escapeHtml(password)}</b>
       <button type="button" class="copiar" onclick="navigator.clipboard.writeText(document.getElementById('senha').textContent);this.textContent='Copiado!'">Copiar senha</button>
     </div>
     <p class="aviso">Tire um print desta tela para não perder os dados. Se sair sem querer, volte aqui e preencha de novo com o mesmo WhatsApp que mostramos os mesmos dados.<br>
